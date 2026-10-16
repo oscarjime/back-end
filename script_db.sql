@@ -1,0 +1,4 @@
+CREATE DATABASE IF NOT EXISTS agenda_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER IF NOT EXISTS 'agenda_user'@'%' IDENTIFIED BY 'Password123!';
+GRANT ALL PRIVILEGES ON agenda_db.* TO 'agenda_user'@'%';
+FLUSH PRIVILEGES;
