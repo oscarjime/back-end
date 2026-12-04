@@ -1,0 +1,670 @@
+{% extends 'base.html' %}
+
+{% block title %}Agenda Visual - Eventos{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Layout SaaS tipo AgendaPro manteniendo paleta minimalista y acentos suaves */
+    .agenda-wrapper {
+        background: #ffffff;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.06);
+        overflow: hidden;
+        border: 1px solid #e5e7eb;
+    }
+    .agenda-sidebar {
+        width: 280px;
+        min-width: 280px;
+        background: #fafafa;
+        border-right: 1px solid #e5e7eb;
+        padding: 1.25rem;
+    }
+    .agenda-main {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        background: #fff;
+    }
+    .agenda-toolbar {
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid #e5e7eb;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        background: #fff;
+    }
+    /* Mini Calendario */
+    .mini-cal-grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 2px;
+        text-align: center;
+        font-size: 0.72rem;
+    }
+    .mini-cal-header {
+        font-weight: 700;
+        color: #9ca3af;
+        padding-bottom: 4px;
+    }
+    .mini-cal-day {
+        padding: 5px 0;
+        border-radius: 50%;
+        cursor: pointer;
+        color: #374151;
+        font-weight: 500;
+        transition: all 0.15s;
+    }
+    .mini-cal-day:hover {
+        background: #e5e7eb;
+    }
+    .mini-cal-day.active {
+        background: #111827;
+        color: #fff;
+        font-weight: 700;
+    }
+    .mini-cal-day.has-event {
+        position: relative;
+        font-weight: 700;
+    }
+    .mini-cal-day.has-event::after {
+        content: '';
+        position: absolute;
+        bottom: 2px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: #111827;
+    }
+    .mini-cal-day.active.has-event::after {
+        background: #fff;
+    }
+
+    /* Grilla Horaria */
+    .schedule-scroll {
+        overflow-x: auto;
+        overflow-y: auto;
+        max-height: 70vh;
+    }
+    .schedule-grid {
+        display: grid;
+        min-width: 780px;
+        border-collapse: collapse;
+    }
+    .schedule-col-header {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        background: #fff;
+        border-bottom: 1px solid #e5e7eb;
+        border-right: 1px solid #f3f4f6;
+        padding: 0.85rem 0.5rem;
+        text-align: center;
+    }
+    .avatar-badge {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: #111827;
+        color: #fff;
+        font-weight: 700;
+        font-size: 0.8rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 4px;
+    }
+    .time-cell {
+        border-bottom: 1px solid #f3f4f6;
+        border-right: 1px solid #e5e7eb;
+        color: #6b7280;
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 0.5rem;
+        text-align: center;
+        background: #fafafa;
+        height: 68px;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+    }
+    .slot-cell {
+        border-bottom: 1px solid #f3f4f6;
+        border-right: 1px solid #f3f4f6;
+        height: 68px;
+        padding: 3px;
+        position: relative;
+        transition: background 0.15s;
+    }
+    .slot-cell:hover {
+        background: #f9fafb;
+    }
+
+    /* Bloques de Eventos estilo SaaS */
+    .event-block {
+        border-radius: 8px;
+        padding: 6px 8px;
+        font-size: 0.75rem;
+        line-height: 1.25;
+        cursor: pointer;
+        border-left: 4px solid;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+        transition: transform 0.15s, box-shadow 0.15s;
+        overflow: hidden;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+    .event-block:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+    }
+    .ev-color-0 { background: #e0f2fe; border-color: #0284c7; color: #0c4a6e; }
+    .ev-color-1 { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+    .ev-color-2 { background: #fef3c7; border-color: #d97706; color: #78350f; }
+    .ev-color-3 { background: #fae8ff; border-color: #c026d3; color: #701a75; }
+
+    /* Tarjeta flotante de detalle */
+    .quick-card-modal .modal-content {
+        border-radius: 20px !important;
+        border: none;
+        box-shadow: 0 20px 45px rgba(0,0,0,0.18);
+    }
+
+    @media (max-width: 991px) {
+        .agenda-sidebar {
+            width: 100%;
+            border-right: none;
+            border-bottom: 1px solid #e5e7eb;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="agenda-wrapper d-flex flex-column flex-lg-row">
+    
+    <!-- SIDEBAR IZQUIERDO -->
+    <aside class="agenda-sidebar">
+        <!-- Switcher de vista en sidebar -->
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="btn-group btn-group-sm" role="group">
+                <button type="button" id="btnViewGrid" class="btn btn-dark px-3" onclick="switchView('grid')" title="Vista Grilla Horaria">
+                    Grilla
+                </button>
+                <button type="button" id="btnViewTable" class="btn btn-outline-dark px-3" onclick="switchView('table')" title="Vista Lista">
+                    Lista
+                </button>
+            </div>
+            <span class="badge bg-dark rounded-pill px-2 py-1">{{ eventos|length }} eventos</span>
+        </div>
+
+        <!-- Filtros estilo SaaS -->
+        <div class="mb-3">
+            <label class="form-label small fw-bold text-dark mb-1">Categoría</label>
+            <select id="filterCategoria" class="form-select form-select-sm rounded-3" onchange="renderAgenda()">
+                <option value="all">Todas las categorías</option>
+                {% for cat in categorias %}
+                <option value="{{ cat.id }}">{{ cat.nombre }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label small fw-bold text-dark mb-1">Contacto asignado</label>
+            <select id="filterContacto" class="form-select form-select-sm rounded-3" onchange="renderAgenda()">
+                <option value="all">Todos los contactos</option>
+                {% for cont in contactos %}
+                <option value="{{ cont.id }}">{{ cont.nombre }} {{ cont.apellido }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label small fw-bold text-dark mb-1">Estado del evento</label>
+            <select id="filterEstado" class="form-select form-select-sm rounded-3" onchange="renderAgenda()">
+                <option value="all">Todos los estados</option>
+                <option value="pendiente">Pendiente</option>
+                <option value="en_progreso">En progreso</option>
+                <option value="completado">Completado</option>
+                <option value="cancelado">Cancelado</option>
+            </select>
+        </div>
+
+        <!-- Búsqueda rápida -->
+        <div class="mb-4">
+            <input type="text" id="searchEvento" class="form-control form-control-sm rounded-3" placeholder="🔍 Buscar título o nota..." oninput="renderAgenda()">
+        </div>
+
+        <hr class="my-3 text-muted">
+
+        <!-- Mini Calendario Mes Actual -->
+        <div class="mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <button type="button" class="btn btn-sm btn-link text-dark p-0 text-decoration-none fw-bold" onclick="changeMonth(-1)">&lsaquo;</button>
+                <span id="miniCalTitle1" class="small fw-bold text-dark text-capitalize"></span>
+                <button type="button" class="btn btn-sm btn-link text-dark p-0 text-decoration-none fw-bold" onclick="changeMonth(1)">&rsaquo;</button>
+            </div>
+            <div id="miniCalGrid1" class="mini-cal-grid"></div>
+        </div>
+
+        <!-- Mini Calendario Mes Siguiente -->
+        <div>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="small text-muted">&nbsp;</span>
+                <span id="miniCalTitle2" class="small fw-bold text-dark text-capitalize"></span>
+                <span class="small text-muted">&nbsp;</span>
+            </div>
+            <div id="miniCalGrid2" class="mini-cal-grid"></div>
+        </div>
+    </aside>
+
+    <!-- PANEL PRINCIPAL DERECHO -->
+    <section class="agenda-main">
+        <!-- Toolbar superior -->
+        <div class="agenda-toolbar">
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-outline-dark btn-sm rounded-3 fw-bold px-3" onclick="goToday()">Hoy</button>
+                <div class="btn-group btn-group-sm">
+                    <button type="button" class="btn btn-outline-secondary" onclick="shiftDay(-1)">&lsaquo;</button>
+                    <button type="button" class="btn btn-outline-secondary" onclick="shiftDay(1)">&rsaquo;</button>
+                </div>
+                <h5 id="currentDateLabel" class="m-0 ms-2 fw-bold text-dark text-capitalize" style="font-size: 1rem;"></h5>
+            </div>
+
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-outline-secondary btn-sm rounded-3" onclick="resetFilters()" title="Limpiar filtros">
+                    Limpiar filtros
+                </button>
+                <a href="{% url 'evento_create' %}" class="btn btn-dark btn-sm rounded-3 px-3 py-2 fw-bold shadow-sm">
+                    + Nuevo Evento
+                </a>
+            </div>
+        </div>
+
+        <!-- VISTA 1: GRILLA HORARIA TIPO SAAS -->
+        <div id="gridViewContainer" class="schedule-scroll">
+            <div id="scheduleGrid" class="schedule-grid"></div>
+        </div>
+
+        <!-- VISTA 2: TABLA CLÁSICA (Respaldo completo CRUD sincronizada con filtros) -->
+        <div id="tableViewContainer" class="p-4 d-none">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>ID</th>
+                            <th>Título</th>
+                            <th>Inicio</th>
+                            <th>Estado</th>
+                            <th>Prioridad</th>
+                            <th>Categoría</th>
+                            <th class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for evento in eventos %}
+                        <tr class="evento-row"
+                            data-categoria="{{ evento.categoria.id }}"
+                            data-contacto="{% if evento.contacto %}{{ evento.contacto.id }}{% endif %}"
+                            data-estado="{{ evento.estado }}"
+                            data-texto="{{ evento.titulo|lower }} {{ evento.descripcion|default:''|lower }}">
+                            <td>{{ evento.id }}</td>
+                            <td class="fw-bold">{{ evento.titulo }}</td>
+                            <td>{{ evento.fecha_inicio|date:"d/m/Y H:i" }}</td>
+                            <td><span class="badge bg-secondary rounded-pill px-3">{{ evento.get_estado_display }}</span></td>
+                            <td><span class="badge bg-dark rounded-pill px-3">{{ evento.get_prioridad_display }}</span></td>
+                            <td>{{ evento.categoria.nombre }}</td>
+                            <td class="text-end">
+                                <div class="d-flex justify-content-end gap-1">
+                                    <a href="{% url 'evento_detail' evento.pk %}" class="btn btn-outline-dark btn-sm rounded-pill px-3">Ver</a>
+                                    <a href="{% url 'evento_update' evento.pk %}" class="btn btn-dark btn-sm rounded-pill px-3">Editar</a>
+                                    <a href="{% url 'evento_delete' evento.pk %}" class="btn btn-danger btn-sm rounded-pill px-3">Eliminar</a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-4">No hay eventos registrados aún.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</div>
+
+<!-- DATOS REALES DE DJANGO SERIALIZADOS PARA LA GRILLA -->
+<script id="eventos-data" type="application/json">
+[
+  {% for ev in eventos %}
+  {
+    "id": {{ ev.id }},
+    "titulo": "{{ ev.titulo|escapejs }}",
+    "descripcion": "{{ ev.descripcion|default:'Sin notas adicionales'|escapejs }}",
+    "fecha_inicio": "{{ ev.fecha_inicio|date:'Y-m-d\TH:i' }}",
+    "fecha_fin": "{{ ev.fecha_fin|date:'Y-m-d\TH:i' }}",
+    "hora_inicio": "{{ ev.fecha_inicio|date:'H:i' }}",
+    "hora_fin": "{{ ev.fecha_fin|date:'H:i' }}",
+    "fecha_iso": "{{ ev.fecha_inicio|date:'Y-m-d' }}",
+    "hora_num": {{ ev.fecha_inicio|date:'G' }},
+    "estado": "{{ ev.estado }}",
+    "estado_display": "{{ ev.get_estado_display|escapejs }}",
+    "prioridad": "{{ ev.prioridad }}",
+    "prioridad_display": "{{ ev.get_prioridad_display|escapejs }}",
+    "categoria_id": "{{ ev.categoria.id }}",
+    "categoria_nombre": "{{ ev.categoria.nombre|escapejs }}",
+    "contacto_id": "{% if ev.contacto %}{{ ev.contacto.id }}{% endif %}",
+    "contacto_nombre": "{% if ev.contacto %}{{ ev.contacto.nombre|escapejs }} {{ ev.contacto.apellido|escapejs }}{% else %}Sin contacto asignado{% endif %}",
+    "contacto_telefono": "{% if ev.contacto %}{{ ev.contacto.telefono|escapejs }}{% else %}-{% endif %}",
+    "contacto_email": "{% if ev.contacto %}{{ ev.contacto.email|escapejs }}{% else %}-{% endif %}",
+    "url_detail": "{% url 'evento_detail' ev.pk %}",
+    "url_update": "{% url 'evento_update' ev.pk %}",
+    "url_delete": "{% url 'evento_delete' ev.pk %}"
+  }{% if not forloop.last %},{% endif %}
+  {% endfor %}
+]
+</script>
+
+<script id="categorias-data" type="application/json">
+[
+  {% for cat in categorias %}
+  {
+    "id": "{{ cat.id }}",
+    "nombre": "{{ cat.nombre|escapejs }}",
+    "inicial": "{{ cat.nombre|slice:':2'|upper|escapejs }}"
+  }{% if not forloop.last %},{% endif %}
+  {% endfor %}
+]
+</script>
+{% endblock %}
+
+{% block modals %}
+<!-- TARJETA FLOTANTE DE DETALLE RÁPIDO (Estilo Popover SaaS) -->
+<div class="modal fade quick-card-modal" id="eventQuickModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" style="max-width: 430px;">
+    <div class="modal-content p-4">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <div>
+          <h4 id="qmTitulo" class="fw-bold text-dark mb-1"></h4>
+          <span id="qmCategoria" class="badge bg-dark rounded-pill px-3"></span>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <a id="qmEditTop" href="#" class="btn btn-sm btn-outline-dark rounded-circle" title="Editar">✎</a>
+          <a id="qmDeleteTop" href="#" class="btn btn-sm btn-outline-danger rounded-circle" title="Eliminar">🗑</a>
+          <button type="button" class="btn-close ms-1" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+      </div>
+
+      <p id="qmHorario" class="small text-muted fw-bold mb-3"></p>
+
+      <div class="border-top pt-3 mb-3 small">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <span class="text-muted">👤 Contacto:</span>
+          <strong id="qmContacto" class="text-dark"></strong>
+        </div>
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <span class="text-muted">📞 Teléfono:</span>
+          <span id="qmTelefono" class="text-dark"></span>
+        </div>
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <span class="text-muted">✉️ Correo:</span>
+          <span id="qmEmail" class="text-dark"></span>
+        </div>
+        <div class="mt-2 p-2 bg-light rounded-3">
+          <span class="text-muted d-block mb-1">💬 Descripción / Notas:</span>
+          <span id="qmDescripcion" class="text-dark"></span>
+        </div>
+      </div>
+
+      <div class="d-flex justify-content-between align-items-center border-top pt-3">
+        <div>
+          <span id="qmEstadoBadge" class="badge bg-secondary rounded-pill px-3 py-2"></span>
+          <span id="qmPrioridadBadge" class="badge bg-light text-dark border rounded-pill px-3 py-2 ms-1"></span>
+        </div>
+        <a id="qmDetailLink" href="#" class="btn btn-dark btn-sm rounded-pill px-3 fw-bold">
+          Ir a la ficha &rarr;
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const allEventos = JSON.parse(document.getElementById('eventos-data').textContent);
+  const allCategorias = JSON.parse(document.getElementById('categorias-data').textContent);
+
+  // Si hay eventos cargados, iniciamos en la fecha del primer evento o en hoy
+  let selectedDate = allEventos.length > 0 ? new Date(allEventos[0].fecha_iso + 'T12:00:00') : new Date();
+  let miniCalBaseDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
+
+  function toISODate(dateObj) {
+    const y = dateObj.getFullYear();
+    const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const d = String(dateObj.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  function switchView(mode) {
+    const gridCont = document.getElementById('gridViewContainer');
+    const tableCont = document.getElementById('tableViewContainer');
+    const btnGrid = document.getElementById('btnViewGrid');
+    const btnTable = document.getElementById('btnViewTable');
+
+    if (mode === 'grid') {
+      gridCont.classList.remove('d-none');
+      tableCont.classList.add('d-none');
+      btnGrid.className = 'btn btn-dark px-3';
+      btnTable.className = 'btn btn-outline-dark px-3';
+    } else {
+      gridCont.classList.add('d-none');
+      tableCont.classList.remove('d-none');
+      btnTable.className = 'btn btn-dark px-3';
+      btnGrid.className = 'btn btn-outline-dark px-3';
+    }
+  }
+
+  function goToday() {
+    selectedDate = new Date();
+    miniCalBaseDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
+    renderAll();
+  }
+
+  function shiftDay(delta) {
+    selectedDate.setDate(selectedDate.getDate() + delta);
+    miniCalBaseDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
+    renderAll();
+  }
+
+  function changeMonth(delta) {
+    miniCalBaseDate.setMonth(miniCalBaseDate.getMonth() + delta);
+    renderMiniCalendars();
+  }
+
+  function resetFilters() {
+    document.getElementById('filterCategoria').value = 'all';
+    document.getElementById('filterContacto').value = 'all';
+    document.getElementById('filterEstado').value = 'all';
+    document.getElementById('searchEvento').value = '';
+    renderAgenda();
+  }
+
+  function renderMiniCalendar(targetGridId, targetTitleId, year, month) {
+    const grid = document.getElementById(targetGridId);
+    const title = document.getElementById(targetTitleId);
+    const dateRef = new Date(year, month, 1);
+
+    title.textContent = dateRef.toLocaleDateString('es-CL', { month: 'long', year: 'numeric' });
+    grid.innerHTML = '';
+
+    const daysHeader = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'];
+    daysHeader.forEach(d => {
+      const el = document.createElement('div');
+      el.className = 'mini-cal-header';
+      el.textContent = d;
+      grid.appendChild(el);
+    });
+
+    let firstDay = dateRef.getDay();
+    firstDay = firstDay === 0 ? 6 : firstDay - 1;
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const selectedISO = toISODate(selectedDate);
+    const eventDates = new Set(allEventos.map(e => e.fecha_iso));
+
+    for (let i = 0; i < firstDay; i++) {
+      grid.appendChild(document.createElement('div'));
+    }
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const cellDate = new Date(year, month, day);
+      const iso = toISODate(cellDate);
+      const cell = document.createElement('div');
+      cell.className = 'mini-cal-day';
+      if (iso === selectedISO) cell.classList.add('active');
+      if (eventDates.has(iso)) cell.classList.add('has-event');
+      cell.textContent = day;
+      cell.onclick = () => {
+        selectedDate = cellDate;
+        renderAll();
+      };
+      grid.appendChild(cell);
+    }
+  }
+
+  function renderMiniCalendars() {
+    const y1 = miniCalBaseDate.getFullYear();
+    const m1 = miniCalBaseDate.getMonth();
+    renderMiniCalendar('miniCalGrid1', 'miniCalTitle1', y1, m1);
+
+    const nextMonthDate = new Date(y1, m1 + 1, 1);
+    renderMiniCalendar('miniCalGrid2', 'miniCalTitle2', nextMonthDate.getFullYear(), nextMonthDate.getMonth());
+  }
+
+  function openQuickModal(ev) {
+    document.getElementById('qmTitulo').textContent = ev.titulo;
+    document.getElementById('qmCategoria').textContent = ev.categoria_nombre;
+    document.getElementById('qmHorario').textContent = `${ev.fecha_iso} • ${ev.hora_inicio} a ${ev.hora_fin} hrs`;
+    document.getElementById('qmContacto').textContent = ev.contacto_nombre;
+    document.getElementById('qmTelefono').textContent = ev.contacto_telefono;
+    document.getElementById('qmEmail').textContent = ev.contacto_email;
+    document.getElementById('qmDescripcion').textContent = ev.descripcion;
+    document.getElementById('qmEstadoBadge').textContent = ev.estado_display;
+    document.getElementById('qmPrioridadBadge').textContent = 'Prioridad: ' + ev.prioridad_display;
+
+    document.getElementById('qmDetailLink').href = ev.url_detail;
+    document.getElementById('qmEditTop').href = ev.url_update;
+    document.getElementById('qmDeleteTop').href = ev.url_delete;
+
+    const modal = new bootstrap.Modal(document.getElementById('eventQuickModal'));
+    modal.show();
+  }
+
+  function renderAgenda() {
+    const dateLabel = document.getElementById('currentDateLabel');
+    dateLabel.textContent = selectedDate.toLocaleDateString('es-CL', {
+      weekday: 'long',
+      day: '2-digit',
+      month: 'long',
+      year: 'numeric'
+    });
+
+    const catFilter = document.getElementById('filterCategoria').value;
+    const contFilter = document.getElementById('filterContacto').value;
+    const estFilter = document.getElementById('filterEstado').value;
+    const searchFilter = document.getElementById('searchEvento').value.toLowerCase().trim();
+    const selectedISO = toISODate(selectedDate);
+
+    // Sincronizar filtros también en la vista Lista
+    document.querySelectorAll('.evento-row').forEach(row => {
+      const matchCat = catFilter === 'all' || row.dataset.categoria === catFilter;
+      const matchCont = contFilter === 'all' || row.dataset.contacto === contFilter;
+      const matchEst = estFilter === 'all' || row.dataset.estado === estFilter;
+      const matchText = !searchFilter || row.dataset.texto.includes(searchFilter);
+      row.style.display = (matchCat && matchCont && matchEst && matchText) ? '' : 'none';
+    });
+
+    // Columnas basadas en las categorías existentes (o una columna General si aún no hay categorías)
+    let columns = allCategorias.length > 0
+      ? allCategorias
+      : [{ id: '0', nombre: 'Agenda General', inicial: 'AG' }];
+
+    if (catFilter !== 'all') {
+      columns = columns.filter(c => c.id === catFilter);
+    }
+
+    const filteredEvents = allEventos.filter(ev => {
+      if (ev.fecha_iso !== selectedISO) return false;
+      if (catFilter !== 'all' && ev.categoria_id !== catFilter) return false;
+      if (contFilter !== 'all' && ev.contacto_id !== contFilter) return false;
+      if (estFilter !== 'all' && ev.estado !== estFilter) return false;
+      if (searchFilter && !ev.titulo.toLowerCase().includes(searchFilter) && !ev.descripcion.toLowerCase().includes(searchFilter)) return false;
+      return true;
+    });
+
+    const grid = document.getElementById('scheduleGrid');
+    grid.style.gridTemplateColumns = `75px repeat(${columns.length}, minmax(180px, 1fr))`;
+    grid.innerHTML = '';
+
+    // Cabecera esquina reloj
+    const corner = document.createElement('div');
+    corner.className = 'schedule-col-header d-flex align-items-center justify-content-center text-muted fw-bold small';
+    corner.textContent = 'Hora';
+    grid.appendChild(corner);
+
+    // Cabeceras de columnas (Categorías)
+    columns.forEach((col, idx) => {
+      const header = document.createElement('div');
+      header.className = 'schedule-col-header';
+      header.innerHTML = `
+        <div class="avatar-badge">${col.inicial}</div>
+        <div class="fw-bold text-dark small">${col.nombre}</div>
+      `;
+      grid.appendChild(header);
+    });
+
+    // Filas horarias de 06:00 a 22:00
+    for (let hour = 6; hour <= 22; hour++) {
+      const timeCell = document.createElement('div');
+      timeCell.className = 'time-cell';
+      timeCell.textContent = `${String(hour).padStart(2, '0')}:00`;
+      grid.appendChild(timeCell);
+
+      columns.forEach((col, colIdx) => {
+        const slot = document.createElement('div');
+        slot.className = 'slot-cell';
+
+        const matching = filteredEvents.filter(ev => ev.categoria_id === col.id && ev.hora_num === hour);
+
+        matching.forEach(ev => {
+          const block = document.createElement('div');
+          block.className = `event-block ev-color-${colIdx % 4}`;
+          block.innerHTML = `
+            <div class="fw-bold text-truncate">${ev.titulo}</div>
+            <div class="text-truncate opacity-75">${ev.contacto_nombre}</div>
+            <div class="small fw-semibold mt-1">${ev.hora_inicio} - ${ev.hora_fin}</div>
+          `;
+          block.onclick = () => openQuickModal(ev);
+          slot.appendChild(block);
+        });
+
+        grid.appendChild(slot);
+      });
+    }
+  }
+
+  function renderAll() {
+    renderMiniCalendars();
+    renderAgenda();
+  }
+
+  renderAll();
+</script>
+{% endblock %}

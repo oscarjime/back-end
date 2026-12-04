@@ -1,57 +1,18 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bienvenida - Agenda</title>
-    <!-- CSS Bootswatch Lux (Blanco y Negro) -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootswatch@5.3.3/dist/lux/bootstrap.min.css">
-    <style>
-        body { 
-            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
-            min-height: 100vh;
-        }
-        .welcome-card { 
-            max-width: 580px; 
-            border-radius: 24px !important;
-            transition: transform 0.3s ease;
-        }
-        .welcome-card:hover {
-            transform: translateY(-4px);
-        }
-        .icon-circle {
-            width: 80px;
-            height: 80px;
-            background-color: #000;
-            color: #fff;
-            border-radius: 50%;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .modal-content {
-            border-radius: 24px !important;
-        }
-    </style>
-</head>
-<body class="d-flex flex-column min-vh-100">
+{% extends 'base.html' %}
 
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm py-3">
-  <div class="container-fluid px-4">
-    <a class="navbar-brand fw-bold m-0" href="#">Agenda</a>
-    <div class="d-flex align-items-center gap-2 ms-auto">
-      <span class="navbar-text text-white opacity-75 small d-none d-md-inline me-2">v1.0</span>
-      <button type="button" class="btn btn-light text-dark rounded-pill px-3 py-1 btn-sm fw-bold" data-bs-toggle="modal" data-bs-target="#loginModal">
-        Iniciar sesión
-      </button>
-      <button type="button" class="btn btn-outline-light rounded-pill px-3 py-1 btn-sm fw-bold" data-bs-toggle="modal" data-bs-target="#registerModal">
-        Registro
-      </button>
-    </div>
-  </div>
-</nav>
+{% block title %}Bienvenida - Agenda{% endblock %}
 
-<div class="container my-auto py-5">
+{% block nav_buttons %}
+  <button type="button" class="btn btn-light text-dark rounded-pill px-3 py-1 btn-sm fw-bold" data-bs-toggle="modal" data-bs-target="#loginModal">
+    Iniciar sesión
+  </button>
+  <button type="button" class="btn btn-outline-light rounded-pill px-3 py-1 btn-sm fw-bold" data-bs-toggle="modal" data-bs-target="#registerModal">
+    Registro
+  </button>
+{% endblock %}
+
+{% block content %}
+<div class="py-3">
     <div class="card welcome-card shadow-lg border-0 text-center mx-auto">
         <div class="card-body p-5">
             <div class="icon-circle mb-4 shadow">
@@ -67,13 +28,33 @@
                 Tu plataforma centralizada para organizar tareas y proyectos con una interfaz estilizada y minimalista.
             </p>
             
-            <button type="button" class="btn btn-dark btn-lg rounded-pill px-5 py-3 shadow fw-bold" data-bs-toggle="modal" data-bs-target="#loginModal">
-                Acceder al Panel
-            </button>
+            {% if user.is_authenticated %}
+              <div class="d-grid gap-2 mb-3">
+                  <a href="{% url 'evento_list' %}" class="btn btn-dark btn-lg rounded-pill px-5 py-3 shadow fw-bold">
+                      Ir a mi Agenda
+                  </a>
+              </div>
+              <hr class="my-4">
+              <p class="small text-muted fw-bold mb-2">Módulos CRUD:</p>
+              <div class="d-flex flex-wrap justify-content-center gap-2">
+                  <a href="{% url 'categoria_list' %}" class="btn btn-outline-dark btn-sm rounded-pill px-3">Categorías</a>
+                  <a href="{% url 'contacto_list' %}" class="btn btn-outline-dark btn-sm rounded-pill px-3">Contactos</a>
+                  <a href="{% url 'evento_list' %}" class="btn btn-outline-dark btn-sm rounded-pill px-3">Eventos</a>
+              </div>
+            {% else %}
+              <div class="d-grid gap-2">
+                  <button type="button" class="btn btn-dark btn-lg rounded-pill px-5 py-3 shadow fw-bold" data-bs-toggle="modal" data-bs-target="#loginModal">
+                      Acceder al Panel
+                  </button>
+              </div>
+            {% endif %}
         </div>
     </div>
 </div>
+{% endblock %}
 
+{% block modals %}
+{% if not user.is_authenticated %}
 <!-- Modal de Iniciar Sesión -->
 <div class="modal fade" id="loginModal" tabindex="-1" aria-labelledby="loginModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
@@ -83,15 +64,16 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body pt-3">
-        <form>
+        <form method="post" action="{% url 'login' %}">
+          {% csrf_token %}
           <div class="mb-3 text-start">
             <label for="inputEmail" class="form-label small fw-bold text-muted">Correo electrónico o Usuario</label>
-            <input type="text" class="form-control rounded-pill px-3" id="inputEmail" placeholder="usuario@ejemplo.com">
+            <input type="text" name="username_or_email" class="form-control rounded-pill px-3" id="inputEmail" placeholder="usuario@ejemplo.com" required>
           </div>
           <div class="mb-3 text-start">
             <label for="inputPassword" class="form-label small fw-bold text-muted">Contraseña</label>
             <div class="input-group">
-              <input type="password" class="form-control rounded-start-pill px-3 border-end-0" id="inputPassword" placeholder="••••••••">
+              <input type="password" name="password" class="form-control rounded-start-pill px-3 border-end-0" id="inputPassword" placeholder="••••••••" required>
               <button class="btn btn-outline-secondary rounded-end-pill px-3 border-start-0" type="button" onclick="togglePassword('inputPassword', this)">
                 <svg class="eye-open" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
                   <path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8M1.173 8a13 13 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5s3.879 1.168 5.168 2.457A13 13 0 0 1 14.828 8q-.086.13-.195.288c-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5s-3.879-1.168-5.168-2.457A13 13 0 0 1 1.172 8z"/>
@@ -105,34 +87,11 @@
               </button>
             </div>
           </div>
-          
-          <div class="d-flex justify-content-between align-items-center mb-4">
-            <div class="form-check">
-              <input type="checkbox" class="form-check-input" id="rememberMe">
-              <label class="form-check-label small text-muted" for="rememberMe">Recordarme</label>
-            </div>
-            <a href="#" class="small text-decoration-none text-dark fw-bold">¿Olvidaste tu contraseña?</a>
-          </div>
 
-          <button type="button" class="btn btn-dark w-100 rounded-pill py-2 shadow-sm fw-bold mb-3">
+          <button type="submit" class="btn btn-dark w-100 rounded-pill py-2 shadow-sm fw-bold mt-2">
             Ingresar
           </button>
         </form>
-
-        <div class="text-center my-3 position-relative">
-          <hr class="text-muted">
-          <span class="position-absolute top-50 start-50 translate-middle bg-white px-3 small text-muted">o</span>
-        </div>
-
-        <button type="button" class="btn btn-outline-dark w-100 rounded-pill py-2 fw-bold d-flex align-items-center justify-content-center gap-2">
-          <svg width="18" height="18" viewBox="0 0 24 24">
-            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-          </svg>
-          Continuar con Google
-        </button>
       </div>
     </div>
   </div>
@@ -157,7 +116,6 @@
       </div>
 
       <div class="modal-body pt-3">
-        
         <div class="alert alert-secondary py-2 px-3 border-0 rounded-4 small mb-3 text-start d-flex align-items-center gap-2">
           <span class="badge bg-dark rounded-circle px-2 py-1">i</span>
           <span>Los campos marcados con <strong class="text-danger">*</strong> son obligatorios.</span>
@@ -167,23 +125,23 @@
           Por favor, completa todos los campos requeridos para continuar.
         </div>
 
-        <form id="registerForm" novalidate>
-          
+        <form id="registerForm" method="post" action="{% url 'registro' %}" novalidate>
+          {% csrf_token %}
           <!-- PARTE 1 -->
           <div id="step1">
             <div class="mb-3 text-start">
               <label for="regNombre" class="form-label small fw-bold text-muted">Nombre <span class="text-danger">*</span></label>
-              <input type="text" class="form-control rounded-pill px-3" id="regNombre" placeholder="Tu nombre" required>
+              <input type="text" name="nombre" class="form-control rounded-pill px-3" id="regNombre" placeholder="Tu nombre" required>
             </div>
             <div class="mb-3 text-start">
               <label for="regApellido" class="form-label small fw-bold text-muted">Apellido <span class="text-danger">*</span></label>
-              <input type="text" class="form-control rounded-pill px-3" id="regApellido" placeholder="Tu apellido" required>
+              <input type="text" name="apellido" class="form-control rounded-pill px-3" id="regApellido" placeholder="Tu apellido" required>
             </div>
             <div class="mb-4 text-start">
               <label for="regTelefono" class="form-label small fw-bold text-muted">Teléfono <span class="text-danger">*</span></label>
               <div class="input-group">
                 <span class="input-group-text rounded-start-pill bg-light border-end-0 text-muted fw-bold ps-3 pe-1">+56 9</span>
-                <input type="text" class="form-control rounded-end-pill border-start-0 ps-1" id="regTelefono" placeholder="12345678" maxlength="8" required>
+                <input type="text" name="telefono" class="form-control rounded-end-pill border-start-0 ps-1" id="regTelefono" placeholder="12345678" maxlength="8" required>
               </div>
               <div class="form-text small">Ingresa únicamente los 8 dígitos restantes.</div>
             </div>
@@ -196,12 +154,12 @@
           <div id="step2" class="d-none">
             <div class="mb-3 text-start">
               <label for="regCorreo" class="form-label small fw-bold text-muted">Correo electrónico <span class="text-danger">*</span></label>
-              <input type="email" class="form-control rounded-pill px-3" id="regCorreo" placeholder="correo@ejemplo.com" required>
+              <input type="email" name="correo" class="form-control rounded-pill px-3" id="regCorreo" placeholder="correo@ejemplo.com" required>
             </div>
             <div class="mb-3 text-start">
               <label for="regPassword" class="form-label small fw-bold text-muted">Contraseña <span class="text-danger">*</span></label>
               <div class="input-group">
-                <input type="password" class="form-control rounded-start-pill px-3 border-end-0" id="regPassword" placeholder="••••••••" required>
+                <input type="password" name="password" class="form-control rounded-start-pill px-3 border-end-0" id="regPassword" placeholder="••••••••" required>
                 <button class="btn btn-outline-secondary rounded-end-pill px-3 border-start-0" type="button" onclick="togglePassword('regPassword', this)">
                   <svg class="eye-open" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
                     <path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8M1.173 8a13 13 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5s3.879 1.168 5.168 2.457A13 13 0 0 1 14.828 8q-.086.13-.195.288c-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5s-3.879-1.168-5.168-2.457A13 13 0 0 1 1.172 8z"/>
@@ -218,7 +176,7 @@
             <div class="mb-4 text-start">
               <label for="regConfirmPassword" class="form-label small fw-bold text-muted">Confirmar contraseña <span class="text-danger">*</span></label>
               <div class="input-group">
-                <input type="password" class="form-control rounded-start-pill px-3 border-end-0" id="regConfirmPassword" placeholder="••••••••" required>
+                <input type="password" name="confirm_password" class="form-control rounded-start-pill px-3 border-end-0" id="regConfirmPassword" placeholder="••••••••" required>
                 <button class="btn btn-outline-secondary rounded-end-pill px-3 border-start-0" type="button" onclick="togglePassword('regConfirmPassword', this)">
                   <svg class="eye-open" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
                     <path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8M1.173 8a13 13 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5s3.879 1.168 5.168 2.457A13 13 0 0 1 14.828 8q-.086.13-.195.288c-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5s-3.879-1.168-5.168-2.457A13 13 0 0 1 1.172 8z"/>
@@ -241,21 +199,21 @@
               </button>
             </div>
           </div>
-
         </form>
       </div>
     </div>
   </div>
 </div>
+{% endif %}
+{% endblock %}
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+{% block extra_js %}
+{% if not user.is_authenticated %}
 <script>
-  // Filtro estricto: Solo dígitos numéricos y máximo 8 números
   document.getElementById('regTelefono').addEventListener('input', function() {
     this.value = this.value.replace(/\D/g, '').slice(0, 8);
   });
 
-  // Alternar visibilidad de contraseña con ícono SVG minimalista
   function togglePassword(inputId, btn) {
     const input = document.getElementById(inputId);
     const eyeOpen = btn.querySelector('.eye-open');
@@ -295,7 +253,6 @@
         }
       });
 
-      // Validación del teléfono (debe tener exactamente 8 dígitos)
       if (telefono.value.length !== 8) {
         telefono.classList.add('is-invalid');
         alertMsg.textContent = 'El teléfono debe contener exactamente 8 dígitos.';
@@ -326,7 +283,6 @@
   }
 
   document.getElementById('registerForm').addEventListener('submit', function(e) {
-    e.preventDefault();
     const correo = document.getElementById('regCorreo');
     const pass = document.getElementById('regPassword');
     const confirmPass = document.getElementById('regConfirmPassword');
@@ -344,6 +300,7 @@
     });
 
     if (pass.value && confirmPass.value && pass.value !== confirmPass.value) {
+      e.preventDefault();
       confirmPass.classList.add('is-invalid');
       alertMsg.textContent = 'Las contraseñas no coinciden.';
       alertMsg.classList.remove('d-none');
@@ -351,14 +308,14 @@
     }
 
     if (!isValid) {
+      e.preventDefault();
       alertMsg.textContent = 'Por favor, llena todos los campos obligatorios.';
       alertMsg.classList.remove('d-none');
       return;
     }
 
     alertMsg.classList.add('d-none');
-    alert('¡Registro completado exitosamente!');
   });
 </script>
-</body>
-</html>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+
+{% block title %}Detalle de Categoría - Agenda{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm border-0 mx-auto" style="max-width: 600px; border-radius: 20px;">
+    <div class="card-body p-4">
+        <h3 class="fw-bold text-dark mb-4">Detalle de Categoría</h3>
+        <ul class="list-group list-group-flush mb-4">
+            <li class="list-group-item"><strong>ID:</strong> {{ categoria.id }}</li>
+            <li class="list-group-item"><strong>Nombre:</strong> {{ categoria.nombre }}</li>
+            <li class="list-group-item"><strong>Descripción:</strong> {{ categoria.descripcion|default:"Sin descripción" }}</li>
+        </ul>
+        <div class="d-flex gap-2">
+            <a href="{% url 'categoria_list' %}" class="btn btn-outline-dark rounded-pill px-4">Volver</a>
+            <a href="{% url 'categoria_update' categoria.pk %}" class="btn btn-dark rounded-pill px-4">Editar</a>
+            <a href="{% url 'categoria_delete' categoria.pk %}" class="btn btn-danger rounded-pill px-4">Eliminar</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

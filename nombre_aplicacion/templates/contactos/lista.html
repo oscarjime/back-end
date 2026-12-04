@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+
+{% block title %}Contactos - Agenda{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm border-0" style="border-radius: 20px;">
+    <div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2 class="fw-bold text-dark m-0">Contactos</h2>
+            <a href="{% url 'contacto_create' %}" class="btn btn-dark rounded-pill px-4 fw-bold">+ Nuevo Contacto</a>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-dark">
+                    <tr>
+                        <th>ID</th>
+                        <th>Nombre Completo</th>
+                        <th>Teléfono</th>
+                        <th>Email</th>
+                        <th>Categoría</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for contacto in contactos %}
+                    <tr>
+                        <td>{{ contacto.id }}</td>
+                        <td class="fw-bold">{{ contacto.nombre }} {{ contacto.apellido }}</td>
+                        <td>{{ contacto.telefono }}</td>
+                        <td>{{ contacto.email }}</td>
+                        <td><span class="badge bg-dark rounded-pill px-3">{{ contacto.categoria.nombre }}</span></td>
+                        <td class="text-end">
+                            <a href="{% url 'contacto_detail' contacto.pk %}" class="btn btn-outline-dark btn-sm rounded-pill px-3">Ver</a>
+                            <a href="{% url 'contacto_update' contacto.pk %}" class="btn btn-dark btn-sm rounded-pill px-3">Editar</a>
+                            <a href="{% url 'contacto_delete' contacto.pk %}" class="btn btn-danger btn-sm rounded-pill px-3">Eliminar</a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">No hay contactos registrados aún.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+
+{% block title %}Detalle de Evento - Agenda{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm border-0 mx-auto" style="max-width: 650px; border-radius: 20px;">
+    <div class="card-body p-4">
+        <h3 class="fw-bold text-dark mb-4">Detalle de Evento</h3>
+        <ul class="list-group list-group-flush mb-4">
+            <li class="list-group-item"><strong>ID:</strong> {{ evento.id }}</li>
+            <li class="list-group-item"><strong>Título:</strong> {{ evento.titulo }}</li>
+            <li class="list-group-item"><strong>Descripción:</strong> {{ evento.descripcion|default:"Sin descripción" }}</li>
+            <li class="list-group-item"><strong>Fecha de Inicio:</strong> {{ evento.fecha_inicio|date:"d/m/Y H:i" }}</li>
+            <li class="list-group-item"><strong>Fecha de Término:</strong> {{ evento.fecha_fin|date:"d/m/Y H:i" }}</li>
+            <li class="list-group-item"><strong>Estado:</strong> {{ evento.get_estado_display }}</li>
+            <li class="list-group-item"><strong>Prioridad:</strong> {{ evento.get_prioridad_display }}</li>
+            <li class="list-group-item"><strong>Categoría:</strong> {{ evento.categoria.nombre }}</li>
+            <li class="list-group-item"><strong>Contacto Asociado:</strong> {{ evento.contacto|default:"Ninguno" }}</li>
+            <li class="list-group-item"><strong>Creado el:</strong> {{ evento.created_at|date:"d/m/Y H:i" }}</li>
+            <li class="list-group-item"><strong>Última actualización:</strong> {{ evento.updated_at|date:"d/m/Y H:i" }}</li>
+        </ul>
+        <div class="d-flex gap-2">
+            <a href="{% url 'evento_list' %}" class="btn btn-outline-dark rounded-pill px-4">Volver</a>
+            <a href="{% url 'evento_update' evento.pk %}" class="btn btn-dark rounded-pill px-4">Editar</a>
+            <a href="{% url 'evento_delete' evento.pk %}" class="btn btn-danger rounded-pill px-4">Eliminar</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

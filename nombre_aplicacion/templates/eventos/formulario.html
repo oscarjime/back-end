@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if object %}Editar{% else %}Nuevo{% endif %} Evento - Agenda{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm border-0 mx-auto" style="max-width: 650px; border-radius: 20px;">
+    <div class="card-body p-4">
+        <h3 class="fw-bold text-dark mb-4">
+            {% if object %}Editar Evento{% else %}Crear Nuevo Evento{% endif %}
+        </h3>
+        <form method="post">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-dark rounded-pill px-4 fw-bold">Guardar</button>
+                <a href="{% url 'evento_list' %}" class="btn btn-outline-dark rounded-pill px-4">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

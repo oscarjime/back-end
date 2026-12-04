@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Agenda{% endblock %}</title>
+    <!-- CSS Bootswatch Lux (Blanco y Negro) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootswatch@5.3.3/dist/lux/bootstrap.min.css">
+    <style>
+        body { 
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            min-height: 100vh;
+        }
+        .welcome-card { 
+            max-width: 580px; 
+            border-radius: 24px !important;
+            transition: transform 0.3s ease;
+        }
+        .welcome-card:hover {
+            transform: translateY(-4px);
+        }
+        .icon-circle {
+            width: 80px;
+            height: 80px;
+            background-color: #000;
+            color: #fff;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-content {
+            border-radius: 24px !important;
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm py-3">
+  <div class="container-fluid px-4">
+    <a class="navbar-brand fw-bold m-0" href="{% url 'bienvenida' %}">Agenda</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <ul class="navbar-nav me-auto ms-3">
+        <li class="nav-item">
+          <a class="nav-link" href="{% url 'bienvenida' %}">Inicio</a>
+        </li>
+        {% if user.is_authenticated %}
+        <li class="nav-item">
+          <a class="nav-link" href="{% url 'categoria_list' %}">Categorías</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="{% url 'contacto_list' %}">Contactos</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="{% url 'evento_list' %}">Eventos</a>
+        </li>
+        {% endif %}
+      </ul>
+
+      <div class="d-flex align-items-center gap-2 ms-auto">
+        <span class="navbar-text text-white opacity-75 small d-none d-md-inline me-2">v1.0</span>
+        {% if user.is_authenticated %}
+          <span class="text-white small fw-bold me-2">Hola, {{ user.first_name|default:user.username }}</span>
+          <a href="/api/" class="btn btn-outline-light rounded-pill px-3 py-1 btn-sm fw-bold" target="_blank">API REST</a>
+          <a href="{% url 'logout' %}" class="btn btn-light text-dark rounded-pill px-3 py-1 btn-sm fw-bold">Cerrar sesión</a>
+        {% else %}
+          {% block nav_buttons %}
+          <a href="{% url 'bienvenida' %}" class="btn btn-light text-dark rounded-pill px-3 py-1 btn-sm fw-bold">Iniciar sesión</a>
+          {% endblock %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</nav>
+
+<main class="container my-auto py-4">
+    {% if messages %}
+      <div class="mx-auto mb-3" style="max-width: 650px;">
+        {% for message in messages %}
+          <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show rounded-pill px-4 shadow-sm" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+</main>
+
+{% block modals %}{% endblock %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

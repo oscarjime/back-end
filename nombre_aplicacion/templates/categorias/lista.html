@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+
+{% block title %}Categorías - Agenda{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm border-0" style="border-radius: 20px;">
+    <div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2 class="fw-bold text-dark m-0">Categorías</h2>
+            <a href="{% url 'categoria_create' %}" class="btn btn-dark rounded-pill px-4 fw-bold">+ Nueva Categoría</a>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-dark">
+                    <tr>
+                        <th>ID</th>
+                        <th>Nombre</th>
+                        <th>Descripción</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for categoria in categorias %}
+                    <tr>
+                        <td>{{ categoria.id }}</td>
+                        <td class="fw-bold">{{ categoria.nombre }}</td>
+                        <td>{{ categoria.descripcion|default:"Sin descripción" }}</td>
+                        <td class="text-end">
+                            <a href="{% url 'categoria_detail' categoria.pk %}" class="btn btn-outline-dark btn-sm rounded-pill px-3">Ver</a>
+                            <a href="{% url 'categoria_update' categoria.pk %}" class="btn btn-dark btn-sm rounded-pill px-3">Editar</a>
+                            <a href="{% url 'categoria_delete' categoria.pk %}" class="btn btn-danger btn-sm rounded-pill px-3">Eliminar</a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" class="text-center text-muted py-4">No hay categorías registradas aún.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+
+{% block title %}Detalle de Contacto - Agenda{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm border-0 mx-auto" style="max-width: 600px; border-radius: 20px;">
+    <div class="card-body p-4">
+        <h3 class="fw-bold text-dark mb-4">Detalle de Contacto</h3>
+        <ul class="list-group list-group-flush mb-4">
+            <li class="list-group-item"><strong>ID:</strong> {{ contacto.id }}</li>
+            <li class="list-group-item"><strong>Nombre Completo:</strong> {{ contacto.nombre }} {{ contacto.apellido }}</li>
+            <li class="list-group-item"><strong>Teléfono:</strong> {{ contacto.telefono }}</li>
+            <li class="list-group-item"><strong>Correo Electrónico:</strong> {{ contacto.email }}</li>
+            <li class="list-group-item"><strong>Dirección:</strong> {{ contacto.direccion|default:"No especificada" }}</li>
+            <li class="list-group-item"><strong>Categoría:</strong> {{ contacto.categoria.nombre }}</li>
+            <li class="list-group-item"><strong>Fecha de Registro:</strong> {{ contacto.created_at|date:"d/m/Y H:i" }}</li>
+        </ul>
+        <div class="d-flex gap-2">
+            <a href="{% url 'contacto_list' %}" class="btn btn-outline-dark rounded-pill px-4">Volver</a>
+            <a href="{% url 'contacto_update' contacto.pk %}" class="btn btn-dark rounded-pill px-4">Editar</a>
+            <a href="{% url 'contacto_delete' contacto.pk %}" class="btn btn-danger rounded-pill px-4">Eliminar</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
